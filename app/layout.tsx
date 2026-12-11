@@ -4,6 +4,9 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import Breadcrumbs from "@/components/Breadcrumbs";
+import ConversionTracker from "@/components/ConversionTracker";
+
+const GOOGLE_TAG_ID = "GTM-NH2QKTNB";
 
 
 export const metadata: Metadata = {
@@ -104,6 +107,15 @@ export default function RootLayout({
   return (
     <html lang="tr">
       <head>
+        {/* Google etiketi (GA4) */}
+        <script async src={`https://www.googletagmanager.com/gtm.js?id=${GOOGLE_TAG_ID}`} />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());`,
+          }}
+        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
@@ -115,6 +127,7 @@ export default function RootLayout({
         <main>{children}</main>
         <Footer />
         <WhatsAppButton />
+        <ConversionTracker />
       </body>
     </html>
   );
