@@ -22,12 +22,36 @@ export default function IletisimPage() {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
+  const [error, setError] = useState("");
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 1200));
-    setLoading(false);
-    setSubmitted(true);
+    setError("");
+    try {
+      const website = (
+        (e.target as HTMLFormElement).elements.namedItem("website") as HTMLInputElement | null
+      )?.value;
+      const res = await fetch("/api/iletisim", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...formData, website }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.message || "Gönderilemedi");
+
+      const gtag = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
+      if (typeof gtag === "function") {
+        gtag("event", "form_gonderim", { form_konu: formData.konu, page_path: window.location.pathname });
+      }
+
+      setSubmitted(true);
+      setFormData({ ad: "", soyad: "", email: "", telefon: "", konu: "", mesaj: "" });
+    } catch {
+      setError("Mesajınız gönderilemedi. Lütfen 0532 303 90 89 numarasından bize ulaşın veya WhatsApp'tan yazın.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -219,6 +243,15 @@ export default function IletisimPage() {
                   </div>
                 ) : (
                   <form onSubmit={handleSubmit}>
+                    {/* Bot tuzağı: insanlara görünmez */}
+                    <input
+                      type="text"
+                      name="website"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      aria-hidden="true"
+                      style={{ position: "absolute", left: "-10000px", width: 1, height: 1, opacity: 0 }}
+                    />
                     <p className="text-yellow-600 font-semibold text-sm uppercase tracking-wider mb-3">Form</p>
                     <h3 className="text-3xl font-black text-gray-900 mb-2">Teklif & Bilgi Formu</h3>
                     <p className="text-gray-500 text-sm mb-8 leading-relaxed">
@@ -334,6 +367,12 @@ export default function IletisimPage() {
                         />
                       </div>
                     </div>
+
+                    {error && (
+                      <p role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                        {error}
+                      </p>
+                    )}
 
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mt-6">
                       <p className="text-xs text-gray-400 leading-relaxed max-w-xs">
